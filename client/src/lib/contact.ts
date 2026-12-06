@@ -15,6 +15,7 @@ export type WhatsAppQuoteDetails = {
   bedrooms?: number;
   bathrooms?: number;
   binCleaning?: boolean;
+  addOns?: string[];
   notes?: string;
 };
 
@@ -27,6 +28,7 @@ export function buildWhatsAppQuoteHref(details: WhatsAppQuoteDetails) {
     `Preferred visit: ${details.date} at ${details.time}`,
     ...(details.bedrooms ? [`Property: ${details.bedrooms} bedroom(s), ${details.bathrooms ?? 0} bathroom(s)`] : []),
     ...(details.binCleaning ? ["Add-on: Bin cleaning"] : []),
+    ...(details.addOns?.length ? [`Add-ons: ${details.addOns.join(", ")}`] : []),
     `Postcode: ${details.postcode}`,
     `Name: ${details.name}`,
     `Phone: ${details.phone}`,

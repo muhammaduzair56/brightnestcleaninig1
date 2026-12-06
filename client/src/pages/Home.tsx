@@ -287,6 +287,7 @@ export default function Home() {
   const [bedrooms, setBedrooms] = useState("1");
   const [bathrooms, setBathrooms] = useState("1");
   const [binCleaning, setBinCleaning] = useState(false);
+  const [selectedAddOns, setSelectedAddOns] = useState<string[]>([]);
   const [frequency, setFrequency] = useState("One-off visit");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -337,6 +338,7 @@ export default function Home() {
     phone: phone.trim(),
     ...(needsPropertyDetails ? { bedrooms: Number(bedrooms), bathrooms: Number(bathrooms) } : {}),
     binCleaning: !binCleaningOnly && binCleaning,
+    addOns: selectedAddOns,
     notes: notes.trim(),
   });
 
@@ -378,6 +380,13 @@ export default function Home() {
     if (serviceName) setService(serviceName);
     if (submitted) setSubmitted(false);
     scrollToSection("booking");
+  };
+
+  const toggleAddOn = (addOnTitle: string) => {
+    const alreadySelected = selectedAddOns.includes(addOnTitle);
+    setSelectedAddOns((current) => alreadySelected ? current.filter((item) => item !== addOnTitle) : [...current, addOnTitle]);
+    if (submitted) setSubmitted(false);
+    if (!alreadySelected) scrollToSection("booking");
   };
 
   const advanceBooking = async (event: FormEvent<HTMLFormElement>) => {
@@ -732,7 +741,7 @@ export default function Home() {
                       <p className="text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#23786f]">{item.price}</p>
                       <h3 className="mt-1 text-base font-extrabold leading-5 tracking-[-0.02em]">{item.title}</h3>
                     </div>
-                    <button type="button" onClick={() => bookService(item.title)} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#173137] px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#f8f6ef] transition-transform duration-150 hover:scale-[1.03] hover:bg-[#2f9f91] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f9f91]">Book Now <ArrowRight className="h-3 w-3" /></button>
+                    <button type="button" aria-pressed={selectedAddOns.includes(item.title)} aria-label={selectedAddOns.includes(item.title) ? `Remove ${item.title} from your quote request` : `Add ${item.title} to your quote request`} onClick={() => toggleAddOn(item.title)} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#173137] px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#f8f6ef] transition-transform duration-150 hover:scale-[1.03] hover:bg-[#2f9f91] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f9f91]">{selectedAddOns.includes(item.title) ? "Added" : "Add to request"} <ArrowRight className="h-3 w-3" /></button>
                   </div>
                   <p className="sr-only">{item.note}</p>
                 </article>
@@ -841,7 +850,7 @@ export default function Home() {
                           <input type="checkbox" checked={binCleaning} onChange={(event) => setBinCleaning(event.target.checked)} className="mt-1 h-4 w-4 accent-[#2f9f91]" />
                           <span><strong className="text-white">Add bin cleaning</strong><small className="mt-1 block text-xs font-bold text-white/72">We’ll confirm the exact scope and quote with your booking request.</small></span>
                         </label>}
-                        <div className="rounded-[18px] border border-[#9ee0d2]/20 bg-[#0f282d] px-5 py-4" aria-live="polite"><div className="flex items-start justify-between gap-4"><div><p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#9ee0d2]">Price</p><p className="mt-1 text-xs leading-5 text-white/72">BrightNest will review the property details and provide a tailored quote before confirming the booking.</p></div><strong className="whitespace-nowrap text-xl text-[#f8f6ef]">{indicativeTotal && needsPropertyDetails ? `From £${indicativeTotal}` : "Quote required"}</strong></div><div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold text-white/72"><span>{selectedService ? selectedService.title : "Choose a service"}</span>{needsPropertyDetails && <span>{bedrooms} bed · {bathrooms} bath</span>}{(binCleaning || binCleaningOnly) && <span>+ bin detail</span>}</div><p className="mt-3 text-[10px] font-bold leading-4 text-white/65">Specialist and fixed-price services receive a confirmed quote before booking.</p></div>
+                        <div className="rounded-[18px] border border-[#9ee0d2]/20 bg-[#0f282d] px-5 py-4" aria-live="polite"><div className="flex items-start justify-between gap-4"><div><p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#9ee0d2]">Price</p><p className="mt-1 text-xs leading-5 text-white/72">BrightNest will review the property details and provide a tailored quote before confirming the booking.</p></div><strong className="whitespace-nowrap text-xl text-[#f8f6ef]">{indicativeTotal && needsPropertyDetails ? `From £${indicativeTotal}` : "Quote required"}</strong></div><div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold text-white/72"><span>{selectedService ? selectedService.title : "Choose a service"}</span>{needsPropertyDetails && <span>{bedrooms} bed · {bathrooms} bath</span>}{(binCleaning || binCleaningOnly) && <span>+ bin detail</span>}{selectedAddOns.length > 0 && <span>Add-ons: {selectedAddOns.join(", ")}</span>}</div><p className="mt-3 text-[10px] font-bold leading-4 text-white/65">Specialist and fixed-price services receive a confirmed quote before booking.</p></div>
                         <div>
                           <label id="frequency-picker-label" className="field-label">Visit rhythm</label>
                           <Drawer open={frequencyPickerOpen} onOpenChange={setFrequencyPickerOpen}>
@@ -997,6 +1006,7 @@ export default function Home() {
                             ["Preferred visit", `${formatBookingDate(date)} · ${selectedTime?.label ?? time}`],
                             ...(needsPropertyDetails ? [["Property size", `${bedrooms} bedroom(s) · ${bathrooms} bathroom(s)`]] : []),
                             ...(binCleaning && !binCleaningOnly ? [["Add-on", "Bin cleaning"]] : []),
+                            ...(selectedAddOns.length ? [["Add-ons", selectedAddOns.join(", ")]] : []),
                             ["Name", name],
                             ["Postcode", postcode],
                             ["Email", email],
