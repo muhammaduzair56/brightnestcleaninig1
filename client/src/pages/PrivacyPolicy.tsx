@@ -12,7 +12,7 @@ const policySections = [
   },
   {
     title: "2. The information we collect",
-    body: "When you submit a booking request, we collect the details needed to understand and respond to it. This can include your name, email address, phone number, postcode, requested service, preferred date and time, and any notes you choose to provide. We also record the time that you accept this Privacy Policy.",
+    body: "The website form lets you prepare a quote request using details such as your name, email address, phone number, postcode, service, preferred date and time, property size, add-ons, and optional notes. The website does not submit or store this form. If you choose the WhatsApp button, it opens a pre-filled message for you to review; your details are sent to BrightNest only if you press Send in WhatsApp.",
   },
   {
     title: "3. How we use your information",
@@ -24,7 +24,7 @@ const policySections = [
   },
   {
     title: "5. Sharing, storage and retention",
-    body: "We use service providers that support our website, secure booking system, business email, database hosting, and operational administration. They may process information only to provide those services to us. We keep booking records only for as long as reasonably needed to respond to your request, provide services, resolve queries, and meet applicable record-keeping obligations, after which records are securely deleted or anonymised.",
+    body: "If you choose to send your request, WhatsApp processes and delivers the message to BrightNest through its messaging service; WhatsApp may handle message and account information under its own Privacy Policy. BrightNest may retain the conversation and request details only for as long as reasonably needed to respond, provide services, resolve queries, and meet applicable record-keeping obligations, after which records are securely deleted or anonymised. We also use providers that support our website, business email, and operational administration.",
   },
   {
     title: "6. Your choices and rights",
@@ -52,12 +52,12 @@ export default function PrivacyPolicy() {
             <div className="rounded-[28px] bg-[#173137] p-7 text-[#f8f6ef] sm:p-9">
               <p className="eyebrow text-[#9ee0d2]">Your information, handled with care</p>
               <ShieldCheck className="mt-12 h-12 w-12 text-[#9ee0d2]" />
-              <p className="mt-5 max-w-[280px] text-sm leading-6 text-white/65">Clear information about the booking details you share with BrightNest.</p>
+              <p className="mt-5 max-w-[280px] text-sm leading-6 text-white/65">Clear information about the quote details you choose to share with BrightNest.</p>
             </div>
             <div>
               <p className="eyebrow">Privacy Policy</p>
               <h1 className="font-display mt-5 text-[52px] leading-[0.94] tracking-[-0.065em] sm:text-[76px]">Straightforward privacy, written for real people.</h1>
-              <p className="mt-7 max-w-[620px] text-base leading-7 text-[#173137]/70">This notice explains what BrightNest Cleaning UK does with personal information submitted through our website and booking form.</p>
+              <p className="mt-7 max-w-[620px] text-base leading-7 text-[#173137]/70">This notice explains what BrightNest Cleaning UK does with personal information you choose to send through WhatsApp from our website quote form.</p>
               <p className="mt-6 text-xs font-extrabold uppercase tracking-[0.14em] text-[#2f9f91]">Last updated: 20 August 2026</p>
             </div>
           </div>

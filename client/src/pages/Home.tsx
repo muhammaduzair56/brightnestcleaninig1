@@ -10,7 +10,6 @@ import {
   Clock3,
   Home as HomeIcon,
   Info,
-  LoaderCircle,
   Menu,
   MessageCircle,
   Building2,
@@ -23,12 +22,11 @@ import {
   Phone,
 } from "lucide-react";
 import { FormEvent, lazy, Suspense, useEffect, useState } from "react";
-import { toast } from "sonner";
-import { ApiError, bookingApi, type BookingAvailability } from "@/lib/api";
+import { bookingApi, type BookingAvailability } from "@/lib/api";
 import { applySeo, homeSchema } from "@/lib/seo";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { Link } from "wouter";
-import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF, WHATSAPP_HREF } from "@/lib/contact";
+import { buildWhatsAppQuoteHref, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF, WHATSAPP_HREF } from "@/lib/contact";
 
 const BookingCalendar = lazy(() => import("@/components/ui/calendar").then((module) => ({ default: module.Calendar })));
 
@@ -214,7 +212,7 @@ const faqs = [
   {
     question: "What happens after I submit a booking request?",
     answer:
-      "Your request is sent securely to BrightNest with your preferred service, time and home details. It is not a confirmed appointment yet. The team will review availability, clarify the scope where needed, and confirm the next step with you.",
+      "Your completed details open in a pre-filled WhatsApp message to BrightNest. Review it and tap Send to request a quote. It is not a confirmed appointment; the team will check availability and confirm the next step with you.",
   },
   {
     question: "What can I request through the booking form?",
@@ -301,8 +299,6 @@ export default function Home() {
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [privacyTouched, setPrivacyTouched] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [bookingReference, setBookingReference] = useState("");
   const [servicePickerOpen, setServicePickerOpen] = useState(false);
   const [frequencyPickerOpen, setFrequencyPickerOpen] = useState(false);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
@@ -330,6 +326,19 @@ export default function Home() {
   const selectedFrequency = visitRhythms.find((item) => item.value === frequency) ?? visitRhythms[0];
   const selectedTime = timeSlots.find((item) => item.value === time);
   const selectedDate = date ? new Date(`${date}T12:00:00`) : undefined;
+  const quoteHref = buildWhatsAppQuoteHref({
+    service,
+    frequency,
+    date: formatBookingDate(date),
+    time: selectedTime?.label ?? time,
+    name: name.trim(),
+    postcode: postcode.trim(),
+    email: email.trim(),
+    phone: phone.trim(),
+    ...(needsPropertyDetails ? { bedrooms: Number(bedrooms), bathrooms: Number(bathrooms) } : {}),
+    binCleaning: !binCleaningOnly && binCleaning,
+    notes: notes.trim(),
+  });
 
   useEffect(() => {
     applySeo({
@@ -367,6 +376,7 @@ export default function Home() {
 
   const bookService = (serviceName?: string) => {
     if (serviceName) setService(serviceName);
+    if (submitted) setSubmitted(false);
     scrollToSection("booking");
   };
 
@@ -405,31 +415,8 @@ export default function Home() {
       return;
     }
 
-    setIsSubmitting(true);
-    try {
-      const response = await bookingApi.create({
-        customer_name: name.trim(),
-        customer_email: email.trim(),
-        customer_phone: phone.trim(),
-        postcode: postcode.trim(),
-        service_type: service,
-        frequency,
-        preferred_date: date,
-        preferred_time: time,
-        bedrooms: needsPropertyDetails ? Number(bedrooms) : 0,
-        bathrooms: needsPropertyDetails ? Number(bathrooms) : 0,
-        bin_cleaning: binCleaningOnly || binCleaning,
-        privacy_consent: true,
-        notes: notes.trim() || undefined,
-      });
-      setBookingReference(response.booking_id);
-      setSubmitted(true);
-      toast.success("Your booking request has been received.", { description: "BrightNest will review your preferred visit and service details." });
-    } catch (error) {
-      setFormError(error instanceof ApiError ? error.message : "We could not send your booking request. Please try again.");
-    } finally {
-      setIsSubmitting(false);
-    }
+    window.open(quoteHref, "_blank", "noopener,noreferrer");
+    setSubmitted(true);
   };
 
   const navItems = [
@@ -475,7 +462,7 @@ export default function Home() {
               UK-wide requests
             </span>
             <button className="btn-primary" onClick={() => bookService()}>
-              Book a clean <ArrowRight className="h-4 w-4" />
+              Get a Quote <ArrowRight className="h-4 w-4" />
             </button>
           </div>
 
@@ -511,7 +498,7 @@ export default function Home() {
                   bookService();
                 }}
               >
-                Book a clean <ArrowRight className="h-4 w-4" />
+                Get a Quote <ArrowRight className="h-4 w-4" />
               </button>
             </nav>
           </div>
@@ -610,11 +597,9 @@ export default function Home() {
                     <h3 className="font-display mt-2 text-[31px] leading-[0.98] tracking-[-0.045em]">{item.title}</h3>
                     <p className="mt-3 text-sm font-extrabold tracking-[-0.01em] text-current">{item.price}</p>
                     <p className="mt-3 max-w-[340px] text-sm leading-6 opacity-75">{item.description}</p>
-                    {item.path ? <Link href={item.path} className="mt-5 inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.13em] underline decoration-current/35 underline-offset-4">
-                      Explore service <ArrowRight className="h-3.5 w-3.5" />
-                    </Link> : <button className="mt-5 inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.13em] underline decoration-current/35 underline-offset-4" onClick={() => bookService(item.title)}>
+                    <button className="mt-5 inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.13em] underline decoration-current/35 underline-offset-4" onClick={() => bookService(item.title)}>
                       Request this service <ArrowRight className="h-3.5 w-3.5" />
-                    </button>}
+                    </button>
                   </div>
                 </article>
               ))}
@@ -647,7 +632,7 @@ export default function Home() {
               {[
                 ["01", "Choose the kind of reset", "Tell us what needs attention, plus the date and time that feels right for your week."],
                 ["02", "Share a few useful details", "Add your contact information and postcode so your request has the context it needs."],
-                ["03", "Confirm with clarity", "Review the plan in one place, then BrightNest can confirm the final service scope and preferred visit with you."],
+                ["03", "Request your quote", "Review your details, then open WhatsApp to send BrightNest your request. The team will confirm the final service scope and availability with you."],
               ].map(([number, title, description]) => (
                 <div key={number} className="grid gap-3 py-5 sm:grid-cols-[62px_1fr] sm:gap-8 sm:py-9">
                   <span className="font-display text-2xl text-[#9ee0d2]">{number}</span>
@@ -779,13 +764,13 @@ export default function Home() {
 
               <div className="rounded-[30px] bg-[#173137] p-5 text-[#f8f6ef] shadow-2xl shadow-[#173137]/10 sm:p-7 lg:rounded-[38px] lg:p-8">
                 {!submitted ? (
-                  <form onSubmit={advanceBooking} aria-busy={isSubmitting}>
-                    <fieldset className="booking-fieldset" disabled={isSubmitting}>
+                  <form onSubmit={advanceBooking}>
+                    <fieldset className="booking-fieldset">
                     <div className="mb-5 grid grid-cols-3 gap-2 sm:mb-7 sm:gap-4">
                       {[
                         [1, "Service & visit"],
                         [2, "Your details"],
-                        [3, "Confirm request"],
+                        [3, "Get your quote"],
                       ].map(([number, label]) => {
                         const current = Number(number) as BookingStep;
                         return (
@@ -1001,7 +986,7 @@ export default function Home() {
                         </div>
                         <div>
                           <label htmlFor="notes" className="field-label">Anything helpful to know? <span className="normal-case tracking-normal text-white/45">(optional)</span></label>
-                          <textarea id="notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Tell us about rooms, access or specific priorities." className="field-control min-h-[118px] resize-y" />
+                          <textarea id="notes" value={notes} onChange={(event) => setNotes(event.target.value.slice(0, 400))} maxLength={400} placeholder="Tell us about rooms, access or specific priorities." className="field-control min-h-[118px] resize-y" />
                         </div>
                       </div>
                     )}
@@ -1013,8 +998,11 @@ export default function Home() {
                           {[
                             ["Service", service],
                             ["Visit rhythm", frequency],
-                            ["Preferred slot", `${date} at ${time}`],
-                            ["For", `${name} · ${postcode}`],
+                            ["Preferred visit", `${formatBookingDate(date)} · ${selectedTime?.label ?? time}`],
+                            ...(needsPropertyDetails ? [["Property size", `${bedrooms} bedroom(s) · ${bathrooms} bathroom(s)`]] : []),
+                            ...(binCleaning && !binCleaningOnly ? [["Add-on", "Bin cleaning"]] : []),
+                            ["Name", name],
+                            ["Postcode", postcode],
                             ["Email", email],
                             ["Phone", phone],
                           ].map(([label, value]) => (
@@ -1025,50 +1013,41 @@ export default function Home() {
                           ))}
                         </div>
                         {notes && <p className="mt-4 rounded-[16px] bg-[#2f9f91]/15 px-4 py-3 text-sm leading-6 text-white/75">“{notes}”</p>}
-                        <p className="mt-5 text-sm leading-6 text-white/75">Submitting sends your request securely to BrightNest. Your preferred visit is confirmed once the service details are reviewed.</p>
+                        <p className="mt-5 text-sm leading-6 text-white/75">Your details will be placed in a WhatsApp message to BrightNest. Review the message in WhatsApp and tap Send to request your quote; your visit is not confirmed until BrightNest confirms availability.</p>
                       </div>
                     )}
 
                     {step === 3 && (
                       <div className={`privacy-consent ${privacyTouched && !privacyConsent ? "privacy-consent-error" : ""}`}>
                         <input id="privacy-consent" type="checkbox" checked={privacyConsent} onChange={(event) => { setPrivacyConsent(event.target.checked); setPrivacyTouched(true); if (event.target.checked) setFormError(""); }} aria-invalid={privacyTouched && !privacyConsent} aria-describedby="privacy-consent-help" />
-                        <label htmlFor="privacy-consent"><strong>I consent to BrightNest using my details under its Privacy Policy</strong> to assess and respond to this booking request.</label>
-                        <p id="privacy-consent-help" className="privacy-consent-help" aria-live="polite">{privacyTouched && !privacyConsent ? "Your consent is required before this request can be sent." : <>Required to send your booking request. <Link href="/privacy-policy" className="underline decoration-current/45 underline-offset-2">Read the Privacy Policy</Link>.</>}</p>
+                        <label htmlFor="privacy-consent"><strong>I consent to BrightNest using my details under its Privacy Policy</strong> to assess and respond to this quote request.</label>
+                        <p id="privacy-consent-help" className="privacy-consent-help" aria-live="polite">{privacyTouched && !privacyConsent ? "Your consent is required before this request can be sent." : <>Required to send your quote request. <Link href="/privacy-policy" className="underline decoration-current/45 underline-offset-2">Read the Privacy Policy</Link>.</>}</p>
                       </div>
                     )}
 
                     </fieldset>
 
-                    {isSubmitting && (
-                      <div className="booking-loading" role="status" aria-live="polite" aria-atomic="true">
-                        <span className="booking-loading-orb"><LoaderCircle className="h-4 w-4 animate-spin" /></span>
-                        <span><strong>Sending your request securely<span className="booking-loading-dots" aria-hidden="true"><i /><i /><i /></span></strong><small>Please keep this page open for a moment while BrightNest records your preferred visit and home details.</small></span>
-                      </div>
-                    )}
                     {formError && <p role="alert" className="mt-5 rounded-xl bg-[#f1c9ad] px-4 py-3 text-sm font-bold text-[#173137]">{formError}</p>}
                     <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      {step > 1 ? <button type="button" className="btn-ghost-light" disabled={isSubmitting} onClick={() => setStep((current) => (current - 1) as BookingStep)}>Back</button> : <span />}
-                      <button type="submit" className="btn-mint booking-submit justify-center" disabled={isSubmitting}>
-                        {isSubmitting ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Sending request…</> : <>{step === 3 ? "Send request" : "Continue"} <ArrowRight className="h-4 w-4" /></>}
+                      {step > 1 ? <button type="button" className="btn-ghost-light" onClick={() => setStep((current) => (current - 1) as BookingStep)}>Back</button> : <span />}
+                      <button type="submit" className="btn-mint booking-submit justify-center">
+                        {step === 3 ? <><MessageCircle className="h-4 w-4" /> Get a Quote on WhatsApp</> : <>Continue <ArrowRight className="h-4 w-4" /></>}
                       </button>
                     </div>
                   </form>
                 ) : (
                   <div className="booking-success flex min-h-[420px] flex-col items-center justify-center px-3 text-center sm:min-h-[500px] sm:px-10" role="status" aria-live="polite">
                     <div className="booking-success-seal"><span className="booking-success-orbit booking-success-orbit-one" /><span className="booking-success-orbit booking-success-orbit-two" /><span className="relative z-10 grid h-16 w-16 place-items-center rounded-full bg-[#2f9f91] text-white shadow-lg shadow-[#2f9f91]/30"><Check className="h-7 w-7" /></span></div>
-                    <p className="eyebrow mt-9 text-[#9ee0d2]">Request received</p>
-                    <h3 className="font-display mt-4 max-w-[480px] text-[46px] leading-[0.96] tracking-[-0.055em] sm:text-[58px]">Your clean is now in the right hands.</h3>
-                    <p className="mt-6 max-w-[490px] text-sm leading-7 text-white/65 sm:text-base">BrightNest has your preferred service, time and home details. The team will review availability and confirm the next step using the contact details you provided.</p>
-                    {bookingReference && <p className="mt-5 rounded-full border border-white/20 px-4 py-2 text-xs font-extrabold tracking-[0.1em] text-[#9ee0d2]">REFERENCE · {bookingReference.slice(0, 8).toUpperCase()}</p>}
+                    <p className="eyebrow mt-9 text-[#9ee0d2]">WhatsApp quote request</p>
+                    <h3 className="font-display mt-4 max-w-[480px] text-[46px] leading-[0.96] tracking-[-0.055em] sm:text-[58px]">Your message is ready to send.</h3>
+                    <p className="mt-6 max-w-[490px] text-sm leading-7 text-white/65 sm:text-base">WhatsApp should open in a new tab with your details filled in. Review the message and tap Send to reach BrightNest. If it did not open, use the button below.</p>
                     <div className="booking-success-note mt-5 max-w-[490px]">
                       <Check className="h-4 w-4" />
-                      <span>No payment has been taken. Your request is not a confirmed appointment until BrightNest gets back to you.</span>
+                      <span>Your WhatsApp message is not sent until you press Send. A quote and availability must be confirmed by BrightNest; this is not a confirmed booking.</span>
                     </div>
-                    <div className="mt-8 grid w-full max-w-[470px] gap-2 text-left sm:grid-cols-3">
-                      {["Request logged", "Details reviewed", "Visit confirmed"].map((item, index) => <div key={item} className="booking-success-step"><span>0{index + 1}</span><p>{item}</p></div>)}
-                    </div>
-                    <button className="btn-light mt-9" onClick={() => { setSubmitted(false); setStep(1); setBookingReference(""); setPrivacyConsent(false); setPrivacyTouched(false); }}>
-                      Start another request <ArrowRight className="h-4 w-4" />
+                    <a className="btn-mint mt-8 justify-center" href={quoteHref} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> Open WhatsApp again</a>
+                    <button className="btn-light mt-4" onClick={() => setSubmitted(false)}>
+                      Back to my request <ArrowRight className="h-4 w-4" />
                     </button>
                   </div>
                 )}
