@@ -455,7 +455,6 @@ export default function Home() {
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
-            <Link href="/dashboard" className="border-l border-[#173137]/15 pl-4 text-sm font-bold text-[#173137]/70 transition-colors hover:text-[#23786f]">My bookings</Link>
             <a href={CONTACT_PHONE_HREF} className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#173137]/70 transition-colors hover:text-[#23786f]" aria-label={`Call BrightNest on ${CONTACT_PHONE_DISPLAY}`}><Phone className="h-3.5 w-3.5" /> Call us</a>
             <span className="hidden items-center gap-2 text-xs font-bold text-[#173137]/60 2xl:flex">
               <ShieldCheck className="h-4 w-4 text-[#23786f]" />
@@ -487,9 +486,6 @@ export default function Home() {
               <a href={WHATSAPP_HREF} target="_blank" rel="noreferrer" className="flex items-center justify-between border-b border-[#173137]/10 py-4 text-left text-base font-bold" onClick={() => setMobileOpen(false)}>WhatsApp us <MessageCircle className="h-4 w-4 text-[#23786f]" /></a>
               <Link href="/blog" className="flex items-center justify-between border-b border-[#173137]/10 py-4 text-left text-base font-bold text-[#23786f]" onClick={() => setMobileOpen(false)}>
                 Blog <ArrowRight className="h-4 w-4 text-[#23786f]" />
-              </Link>
-              <Link href="/dashboard" className="mt-4 flex items-center justify-between border-b border-[#173137]/10 py-4 text-left text-base font-bold" onClick={() => setMobileOpen(false)}>
-                My bookings <ArrowRight className="h-4 w-4 text-[#23786f]" />
               </Link>
               <button
                 className="btn-primary mt-4 w-full justify-center"
